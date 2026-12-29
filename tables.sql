@@ -1,0 +1,6 @@
+-- tables.sql
+-- Owners: Nancy and Audrey, together on Wed 30 Dec (issues #2 and #6) · Checked by: each other
+-- Brief 2.1 and 2.2: the CREATE TABLE statements from our E/R model (team doc, section 6),
+--   with the primary keys, foreign keys and the two constraints:
+--   a tweet cannot reply to itself, a hashtag cannot be linked twice to the same tweet.
+-- Also the reply_log (section 5) and reply_sentiment (section 7) tables.
