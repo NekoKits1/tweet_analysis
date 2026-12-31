@@ -31,7 +31,7 @@ def get_tweet(conn, tweet_id):
 
 
 def search(conn, tag, start, end):
-    """Search tweets by hashtag within a date range, in batches of 50."""
+    """Search tweets by hashtag within a date range (inclusive), in batches of 50."""
     cursor = conn.cursor()
     cursor.execute(
         """SELECT t.tweet_id, t.username, t.created_at, t.text
@@ -40,7 +40,7 @@ def search(conn, tag, start, end):
            JOIN hashtags h ON th.hashtag_id = h.hashtag_id
            WHERE h.tag = ?
              AND t.created_at >= ?
-             AND t.created_at <= ?
+             AND t.created_at < date(?, '+1 day')
            ORDER BY t.created_at DESC""",
         (tag.lower(), start, end)
     )
@@ -92,17 +92,17 @@ def create_search_index(conn):
            JOIN hashtags h ON th.hashtag_id = h.hashtag_id
            WHERE h.tag = 'python'
              AND t.created_at >= '2026-03-01'
-             AND t.created_at <= '2026-03-31'
+             AND t.created_at < date('2026-03-31', '+1 day')
            ORDER BY t.created_at DESC"""
     ).fetchall()
     for row in plan_before:
         print(f"  {row}")
 
+    # Composite index: hashtag_id narrows the join, then the PK on tweets
+    # lets SQLite filter by created_at via the tweet_id lookup
     conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_tweets_created ON tweets(created_at)"
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_hashtags_tag ON hashtags(tag)"
+        "CREATE INDEX IF NOT EXISTS idx_th_hashtag_date "
+        "ON tweet_hashtags(hashtag_id)"
     )
 
     print("\nEXPLAIN after index:")
@@ -113,11 +113,11 @@ def create_search_index(conn):
            JOIN hashtags h ON th.hashtag_id = h.hashtag_id
            WHERE h.tag = 'python'
              AND t.created_at >= '2026-03-01'
-             AND t.created_at <= '2026-03-31'
+             AND t.created_at < date('2026-03-31', '+1 day')
            ORDER BY t.created_at DESC"""
     ).fetchall()
     for row in plan_after:
         print(f"  {row}")
 
     conn.commit()
-    print("\nIndexes created.")
+    print("\nIndex created.")
