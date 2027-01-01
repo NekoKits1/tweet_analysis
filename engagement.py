@@ -12,7 +12,7 @@ def average_reactions(conn):
     cursor = conn.cursor()
     cursor.execute(
         """SELECT h.tag,
-                  COUNT(DISTINCT t.tweet_id) AS tweet_count,
+                  COUNT(DISTINCT t.tweet_id) AS original_tweets,
                   ROUND(AVG(t.likes + t.retweets), 2) AS avg_reactions
            FROM tweets t
            JOIN contain c ON t.tweet_id = c.tweet_id
@@ -61,8 +61,8 @@ def discussion_rate(conn):
                WHERE reply_author != original_author
            )
            SELECT h.tag,
-                  COUNT(DISTINCT t.tweet_id) AS total_originals,
-                  COUNT(DISTINCT d.original_id) AS discussed_count,
+                  COUNT(DISTINCT t.tweet_id) AS original_tweets,
+                  COUNT(DISTINCT d.original_id) AS discussed_tweets,
                   ROUND(100.0 * COUNT(DISTINCT d.original_id) / COUNT(DISTINCT t.tweet_id), 2) AS rate
            FROM tweets t
            JOIN contain c ON t.tweet_id = c.tweet_id
@@ -86,7 +86,7 @@ def ranked_by_reactions(conn):
     cursor.execute(
         """SELECT DENSE_RANK() OVER (ORDER BY AVG(t.likes + t.retweets) DESC) AS rank,
                   h.tag,
-                  COUNT(DISTINCT t.tweet_id) AS tweet_count,
+                  COUNT(DISTINCT t.tweet_id) AS original_tweets,
                   ROUND(AVG(t.likes + t.retweets), 2) AS avg_reactions
            FROM tweets t
            JOIN contain c ON t.tweet_id = c.tweet_id
@@ -133,8 +133,8 @@ def ranked_by_discussion(conn):
            SELECT DENSE_RANK() OVER (ORDER BY
                       100.0 * COUNT(DISTINCT d.original_id) / COUNT(DISTINCT t.tweet_id) DESC) AS rank,
                   h.tag,
-                  COUNT(DISTINCT t.tweet_id) AS total_originals,
-                  COUNT(DISTINCT d.original_id) AS discussed_count,
+                  COUNT(DISTINCT t.tweet_id) AS original_tweets,
+                  COUNT(DISTINCT d.original_id) AS discussed_tweets,
                   ROUND(100.0 * COUNT(DISTINCT d.original_id) / COUNT(DISTINCT t.tweet_id), 2) AS rate
            FROM tweets t
            JOIN contain c ON t.tweet_id = c.tweet_id

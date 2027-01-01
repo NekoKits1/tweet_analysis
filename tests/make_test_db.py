@@ -20,7 +20,8 @@ def make_test_db(db_path="test_integrity.db"):
     # Foreign keys OFF so we can plant problems
     conn.execute("PRAGMA foreign_keys = OFF")
 
-    # Create tables WITHOUT constraints (no CHECK, no FK enforcement)
+    # Same tables as tables.sql, but without the pair key on contain and without
+    # the CHECK on reply_to, and foreign keys are OFF: the planted problems can go in
     conn.executescript("""
         CREATE TABLE users (
             username TEXT PRIMARY KEY

@@ -10,7 +10,7 @@
 import sqlite3
 
 def get_tweet(conn, tweet_id):
-    """Return text, author and parent tweet ID, or None if not found."""
+    """Return (text, username, reply_to) of one tweet, or None if not found."""
     cursor = conn.cursor()
     cursor.execute(
         "SELECT text, username, reply_to FROM tweets WHERE tweet_id = ?",
@@ -22,11 +22,11 @@ def get_tweet(conn, tweet_id):
         print(f"No tweet found with ID {tweet_id}")
         return None
 
-    text, author, parent = result
+    text, username, reply_to = result
     print(f"Tweet {tweet_id}:")
-    print(f"  Author: {author}")
+    print(f"  Username: {username}")
     print(f"  Text:   {text}")
-    print(f"  Reply to: {parent if parent else '(original tweet)'}")
+    print(f"  Reply to: {reply_to if reply_to else '(original tweet)'}")
     return result
 
 
@@ -65,11 +65,11 @@ def top_authors(conn, n):
     """Return top n users by number of original tweets."""
     cursor = conn.cursor()
     cursor.execute(
-        """SELECT username, COUNT(*) as tweet_count
+        """SELECT username, COUNT(*) as original_tweets
            FROM tweets
            WHERE reply_to IS NULL
            GROUP BY username
-           ORDER BY tweet_count DESC
+           ORDER BY original_tweets DESC
            LIMIT ?""",
         (n,)
     )

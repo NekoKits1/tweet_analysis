@@ -107,6 +107,14 @@ The E/R model is in [`docs/er_model.png`](docs/er_model.png). Each association b
 | **mention** | Tweets 0,n / Users 0,n | table `mention`, key = the pair |
 | **contain** | Tweets 0,n / Hashtags 1,n | table `contain`, key = the pair |
 
+MLD (primary key in **bold**, `#` = foreign key):
+
+- users (**username**)
+- tweets (**tweet_id**, created_at, text, retweets, likes, #reply_to, #username)
+- hashtags (**hashtag_id**, tag)
+- contain (**#tweet_id**, **#hashtag_id**)
+- mention (**#tweet_id**, **#username**)
+
 ### Functions
 
 | Function | Returns | File |
