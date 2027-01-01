@@ -42,7 +42,7 @@ INSERT INTO tweets (tweet_id, username, created_at, text, likes, retweets, reply
 
 INSERT INTO hashtags (hashtag_id, tag) VALUES (1, 'ai'), (2, 'cloud'), (3, 'python');
 
-INSERT INTO tweet_hashtags (tweet_id, hashtag_id) VALUES
+INSERT INTO contain (tweet_id, hashtag_id) VALUES
 ('M01', 1), ('M03', 2), ('M07', 2), ('M12', 2), ('M12', 3), ('M14', 3);
 
-INSERT INTO mentions (tweet_id, username) VALUES ('M02', 'u1'), ('M08', 'u2');
+INSERT INTO mention (tweet_id, username) VALUES ('M02', 'u1'), ('M08', 'u2');

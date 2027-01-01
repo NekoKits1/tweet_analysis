@@ -1,3 +1,9 @@
+# tests/test_pipeline.py
+# Owner: Nancy · Whole-chain check on the real CSV: cleaning -> create twitter.db -> import
+#   -> queries (section 3) -> engagement (section 6), printing every result.
+# Run from the repo root:  python -m tests.test_pipeline
+# "ALL TESTS PASSED" at the end means every step ran without an error.
+
 """Quick pipeline test: clean → create DB → import → queries → engagement."""
 import os
 from cleaning import clean_data

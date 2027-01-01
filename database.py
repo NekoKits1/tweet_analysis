@@ -60,13 +60,13 @@ def import_data(conn, rows):
                 "SELECT hashtag_id FROM hashtags WHERE tag = ?", (tag,)
             ).fetchone()[0]
             conn.execute(
-                "INSERT OR IGNORE INTO tweet_hashtags (tweet_id, hashtag_id) VALUES (?, ?)",
+                "INSERT OR IGNORE INTO contain (tweet_id, hashtag_id) VALUES (?, ?)",
                 (r["tweet_id"], hashtag_id)
             )
 
         for mentioned_user in mentions_list:
             conn.execute(
-                "INSERT OR IGNORE INTO mentions (tweet_id, username) VALUES (?, ?)",
+                "INSERT OR IGNORE INTO mention (tweet_id, username) VALUES (?, ?)",
                 (r["tweet_id"], mentioned_user)
             )
 
@@ -74,7 +74,7 @@ def import_data(conn, rows):
 
     # 5. Summary
     counts = {}
-    for table in ["users", "tweets", "hashtags", "tweet_hashtags", "mentions"]:
+    for table in ["users", "tweets", "hashtags", "contain", "mention"]:
         n = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
         counts[table] = n
         print(f"{table}: {n} rows")

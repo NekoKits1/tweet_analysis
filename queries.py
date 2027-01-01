@@ -31,16 +31,16 @@ def get_tweet(conn, tweet_id):
 
 
 def search(conn, tag, start, end):
-    """Search tweets by hashtag within a date range, in batches of 50."""
+    """Search tweets by hashtag within a date range (inclusive), in batches of 50."""
     cursor = conn.cursor()
     cursor.execute(
         """SELECT t.tweet_id, t.username, t.created_at, t.text
            FROM tweets t
-           JOIN tweet_hashtags th ON t.tweet_id = th.tweet_id
-           JOIN hashtags h ON th.hashtag_id = h.hashtag_id
+           JOIN contain c ON t.tweet_id = c.tweet_id
+           JOIN hashtags h ON c.hashtag_id = h.hashtag_id
            WHERE h.tag = ?
              AND t.created_at >= ?
-             AND t.created_at <= ?
+             AND t.created_at < date(?, '+1 day')
            ORDER BY t.created_at DESC""",
         (tag.lower(), start, end)
     )
@@ -87,37 +87,46 @@ def create_search_index(conn):
     print("EXPLAIN before index:")
     plan_before = conn.execute(
         """EXPLAIN QUERY PLAN
-           SELECT t.tweet_id FROM tweets t
-           JOIN tweet_hashtags th ON t.tweet_id = th.tweet_id
-           JOIN hashtags h ON th.hashtag_id = h.hashtag_id
+           SELECT t.tweet_id, t.username, t.created_at, t.text FROM tweets t
+           JOIN contain c ON t.tweet_id = c.tweet_id
+           JOIN hashtags h ON c.hashtag_id = h.hashtag_id
            WHERE h.tag = 'python'
              AND t.created_at >= '2026-03-01'
-             AND t.created_at <= '2026-03-31'
+             AND t.created_at < date('2026-03-31', '+1 day')
            ORDER BY t.created_at DESC"""
     ).fetchall()
     for row in plan_before:
         print(f"  {row}")
 
+    # Composite index on contain(hashtag_id, tweet_id).
+    # Column 1, hashtag_id: search() looks a hashtag up by equality (tag -> hashtag_id),
+    #   so it goes first: SQLite jumps straight to the rows of that one hashtag.
+    # Column 2, tweet_id: the join key to tweets. With it in the index, SQLite gets
+    #   the tweet IDs from the index alone (COVERING INDEX), without reading contain.
+    # The primary key (tweet_id, hashtag_id) has the wrong order for this: it starts
+    #   with tweet_id, so it cannot find "all tweets of one hashtag".
+    # Before: SCAN t                                     -> reads all 2,000 tweets
+    # After:  SEARCH c USING COVERING INDEX idx_contain_hashtag_tweet (hashtag_id=?)
+    #         SEARCH t USING INDEX sqlite_autoindex_tweets_1 (tweet_id=?)
+    #                                                    -> reads only that hashtag's tweets
     conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_tweets_created ON tweets(created_at)"
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_hashtags_tag ON hashtags(tag)"
+        "CREATE INDEX IF NOT EXISTS idx_contain_hashtag_tweet "
+        "ON contain(hashtag_id, tweet_id)"
     )
 
     print("\nEXPLAIN after index:")
     plan_after = conn.execute(
         """EXPLAIN QUERY PLAN
-           SELECT t.tweet_id FROM tweets t
-           JOIN tweet_hashtags th ON t.tweet_id = th.tweet_id
-           JOIN hashtags h ON th.hashtag_id = h.hashtag_id
+           SELECT t.tweet_id, t.username, t.created_at, t.text FROM tweets t
+           JOIN contain c ON t.tweet_id = c.tweet_id
+           JOIN hashtags h ON c.hashtag_id = h.hashtag_id
            WHERE h.tag = 'python'
              AND t.created_at >= '2026-03-01'
-             AND t.created_at <= '2026-03-31'
+             AND t.created_at < date('2026-03-31', '+1 day')
            ORDER BY t.created_at DESC"""
     ).fetchall()
     for row in plan_after:
         print(f"  {row}")
 
     conn.commit()
-    print("\nIndexes created.")
+    print("\nIndex created.")

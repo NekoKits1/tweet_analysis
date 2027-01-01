@@ -10,6 +10,6 @@ import re
 
 def extract_tags(text):
     """Extract hashtags and mentions from tweet text, lowercase, no duplicates."""
-    hashtags = list(set(re.findall(r"#(\w+)", text.lower())))
-    mentions = list(set(re.findall(r"@(\w+)", text.lower())))
+    hashtags = sorted(set(re.findall(r"#(\w+)", text.lower())))
+    mentions = sorted(set(re.findall(r"@(\w+)", text.lower())))
     return hashtags, mentions
