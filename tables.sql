@@ -29,7 +29,7 @@ CREATE TABLE hashtags (
     tag        TEXT NOT NULL UNIQUE
 );
 
-CREATE TABLE tweet_hashtags (
+CREATE TABLE contain (
     tweet_id   TEXT NOT NULL,
     hashtag_id INTEGER NOT NULL,
     PRIMARY KEY (tweet_id, hashtag_id),
@@ -37,7 +37,7 @@ CREATE TABLE tweet_hashtags (
     FOREIGN KEY (hashtag_id) REFERENCES hashtags(hashtag_id)
 );
 
-CREATE TABLE mentions (
+CREATE TABLE mention (
     tweet_id TEXT NOT NULL,
     username TEXT NOT NULL,
     PRIMARY KEY (tweet_id, username),

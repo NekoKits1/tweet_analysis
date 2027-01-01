@@ -36,8 +36,8 @@ def search(conn, tag, start, end):
     cursor.execute(
         """SELECT t.tweet_id, t.username, t.created_at, t.text
            FROM tweets t
-           JOIN tweet_hashtags th ON t.tweet_id = th.tweet_id
-           JOIN hashtags h ON th.hashtag_id = h.hashtag_id
+           JOIN contain c ON t.tweet_id = c.tweet_id
+           JOIN hashtags h ON c.hashtag_id = h.hashtag_id
            WHERE h.tag = ?
              AND t.created_at >= ?
              AND t.created_at < date(?, '+1 day')
@@ -88,8 +88,8 @@ def create_search_index(conn):
     plan_before = conn.execute(
         """EXPLAIN QUERY PLAN
            SELECT t.tweet_id FROM tweets t
-           JOIN tweet_hashtags th ON t.tweet_id = th.tweet_id
-           JOIN hashtags h ON th.hashtag_id = h.hashtag_id
+           JOIN contain c ON t.tweet_id = c.tweet_id
+           JOIN hashtags h ON c.hashtag_id = h.hashtag_id
            WHERE h.tag = 'python'
              AND t.created_at >= '2026-03-01'
              AND t.created_at < date('2026-03-31', '+1 day')
@@ -101,16 +101,16 @@ def create_search_index(conn):
     # Composite index: hashtag_id narrows the join, then the PK on tweets
     # lets SQLite filter by created_at via the tweet_id lookup
     conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_th_hashtag_date "
-        "ON tweet_hashtags(hashtag_id)"
+        "CREATE INDEX IF NOT EXISTS idx_contain_hashtag_date "
+        "ON contain(hashtag_id)"
     )
 
     print("\nEXPLAIN after index:")
     plan_after = conn.execute(
         """EXPLAIN QUERY PLAN
            SELECT t.tweet_id FROM tweets t
-           JOIN tweet_hashtags th ON t.tweet_id = th.tweet_id
-           JOIN hashtags h ON th.hashtag_id = h.hashtag_id
+           JOIN contain c ON t.tweet_id = c.tweet_id
+           JOIN hashtags h ON c.hashtag_id = h.hashtag_id
            WHERE h.tag = 'python'
              AND t.created_at >= '2026-03-01'
              AND t.created_at < date('2026-03-31', '+1 day')

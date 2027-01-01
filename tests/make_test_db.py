@@ -42,12 +42,12 @@ def make_test_db(db_path="test_integrity.db"):
         );
 
         
-        CREATE TABLE tweet_hashtags (
+        CREATE TABLE contain (
             tweet_id   TEXT    NOT NULL,
             hashtag_id INTEGER NOT NULL
         );
 
-        CREATE TABLE mentions (
+        CREATE TABLE mention (
             tweet_id TEXT NOT NULL,
             username TEXT NOT NULL,
             PRIMARY KEY (tweet_id, username)
@@ -64,7 +64,7 @@ def make_test_db(db_path="test_integrity.db"):
         ('T2', 'bob', '2026-03-01 11:00:00', 'Nice post!', 3, 1, 'T1')""")
 
     conn.execute("INSERT INTO hashtags VALUES (1, 'python')")
-    conn.execute("INSERT INTO tweet_hashtags VALUES ('T1', 1)")
+    conn.execute("INSERT INTO contain VALUES ('T1', 1)")
 
     # --- Problem 1: author_without_account ---
     # 'ghost' is not in users table
@@ -89,7 +89,7 @@ def make_test_db(db_path="test_integrity.db"):
 
     # --- Problem 5: same_hashtag_twice ---
     # T1 already has hashtag 1 (python), we add it again
-    conn.execute("INSERT INTO tweet_hashtags VALUES ('T1', 1)")
+    conn.execute("INSERT INTO contain VALUES ('T1', 1)")
 
     conn.commit()
 

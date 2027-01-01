@@ -15,8 +15,8 @@ def average_reactions(conn):
                   COUNT(DISTINCT t.tweet_id) AS tweet_count,
                   ROUND(AVG(t.likes + t.retweets), 2) AS avg_reactions
            FROM tweets t
-           JOIN tweet_hashtags th ON t.tweet_id = th.tweet_id
-           JOIN hashtags h ON th.hashtag_id = h.hashtag_id
+           JOIN contain c ON t.tweet_id = c.tweet_id
+           JOIN hashtags h ON c.hashtag_id = h.hashtag_id
            WHERE t.reply_to IS NULL
            GROUP BY h.tag
            ORDER BY avg_reactions DESC"""
@@ -65,8 +65,8 @@ def discussion_rate(conn):
                   COUNT(DISTINCT d.original_id) AS discussed_count,
                   ROUND(100.0 * COUNT(DISTINCT d.original_id) / COUNT(DISTINCT t.tweet_id), 2) AS rate
            FROM tweets t
-           JOIN tweet_hashtags th ON t.tweet_id = th.tweet_id
-           JOIN hashtags h ON th.hashtag_id = h.hashtag_id
+           JOIN contain c ON t.tweet_id = c.tweet_id
+           JOIN hashtags h ON c.hashtag_id = h.hashtag_id
            LEFT JOIN discussed d ON t.tweet_id = d.original_id
            WHERE t.reply_to IS NULL
            GROUP BY h.tag
@@ -89,8 +89,8 @@ def ranked_by_reactions(conn):
                   COUNT(DISTINCT t.tweet_id) AS tweet_count,
                   ROUND(AVG(t.likes + t.retweets), 2) AS avg_reactions
            FROM tweets t
-           JOIN tweet_hashtags th ON t.tweet_id = th.tweet_id
-           JOIN hashtags h ON th.hashtag_id = h.hashtag_id
+           JOIN contain c ON t.tweet_id = c.tweet_id
+           JOIN hashtags h ON c.hashtag_id = h.hashtag_id
            WHERE t.reply_to IS NULL
            GROUP BY h.tag
            ORDER BY rank"""
@@ -137,8 +137,8 @@ def ranked_by_discussion(conn):
                   COUNT(DISTINCT d.original_id) AS discussed_count,
                   ROUND(100.0 * COUNT(DISTINCT d.original_id) / COUNT(DISTINCT t.tweet_id), 2) AS rate
            FROM tweets t
-           JOIN tweet_hashtags th ON t.tweet_id = th.tweet_id
-           JOIN hashtags h ON th.hashtag_id = h.hashtag_id
+           JOIN contain c ON t.tweet_id = c.tweet_id
+           JOIN hashtags h ON c.hashtag_id = h.hashtag_id
            LEFT JOIN discussed d ON t.tweet_id = d.original_id
            WHERE t.reply_to IS NULL
            GROUP BY h.tag

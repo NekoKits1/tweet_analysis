@@ -89,12 +89,23 @@ Each file starts with a short comment: who codes it, its issue, who checks it, a
 | `users` | `username` | PK `username` |
 | `tweets` | `tweet_id`, `username`, `created_at`, `text`, `likes`, `retweets`, `reply_to` | PK `tweet_id`; FK `username` → users; FK `reply_to` → tweets; CHECK `reply_to <> tweet_id` |
 | `hashtags` | `hashtag_id`, `tag` | PK `hashtag_id`; `tag` UNIQUE, lowercase |
-| `tweet_hashtags` | `tweet_id`, `hashtag_id` | PK (`tweet_id`, `hashtag_id`) |
-| `mentions` | `tweet_id`, `username` | PK (`tweet_id`, `username`); FKs to tweets and users |
+| `contain` | `tweet_id`, `hashtag_id` | PK (`tweet_id`, `hashtag_id`) |
+| `mention` | `tweet_id`, `username` | PK (`tweet_id`, `username`); FKs to tweets and users |
 | `reply_log` (section 5) | `log_id`, `tweet_id`, `old_parent`, `new_parent`, `changed_at` | PK `log_id` |
 | `reply_sentiment` (section 7) | `tweet_id`, `score`, `label` | PK + FK `tweet_id`; label: positive, negative, neutral |
 
 `created_at` is text `"YYYY-MM-DD HH:MM:SS"`, as in the CSV, so it sorts correctly. An original tweet has `reply_to` = `NULL`.
+
+### From the E/R model to the tables
+
+The E/R model is in [`docs/er_model.png`](docs/er_model.png). Each association becomes:
+
+| Association | Cardinalities | In the tables |
+|---|---|---|
+| **create** | Tweets 1,1 / Users 1,n | column `username` in `tweets` (FK, NOT NULL) |
+| **reply** | Tweets 0,1 / Tweets 0,n | column `reply_to` in `tweets` (FK to `tweets`, can be NULL) + CHECK "not itself" |
+| **mention** | Tweets 0,n / Users 0,n | table `mention`, key = the pair |
+| **contain** | Tweets 0,n / Hashtags 1,n | table `contain`, key = the pair |
 
 ### Functions
 
