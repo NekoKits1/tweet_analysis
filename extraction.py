@@ -4,3 +4,12 @@
 #   lowercase, without duplicates. The text itself is not changed.
 # Shared names: extract_tags(text) -> (hashtags, mentions)
 #   e.g. "Hi @Nancy #AI #ai" -> (["ai"], ["nancy"])
+
+import re
+
+
+def extract_tags(text):
+    """Extract hashtags and mentions from tweet text, lowercase, no duplicates."""
+    hashtags = list(set(re.findall(r"#(\w+)", text.lower())))
+    mentions = list(set(re.findall(r"@(\w+)", text.lower())))
+    return hashtags, mentions
