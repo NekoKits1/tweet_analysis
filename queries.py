@@ -10,7 +10,7 @@
 import sqlite3
 
 def get_tweet(conn, tweet_id):
-    """Return (text, username, reply_to) of one tweet, or None if not found."""
+    """Return text, author and parent tweet ID, or None if not found."""
     cursor = conn.cursor()
     cursor.execute(
         "SELECT text, username, reply_to FROM tweets WHERE tweet_id = ?",
@@ -22,11 +22,11 @@ def get_tweet(conn, tweet_id):
         print(f"No tweet found with ID {tweet_id}")
         return None
 
-    text, username, reply_to = result
+    text, author, parent = result
     print(f"Tweet {tweet_id}:")
-    print(f"  Username: {username}")
+    print(f"  Author: {author}")
     print(f"  Text:   {text}")
-    print(f"  Reply to: {reply_to if reply_to else '(original tweet)'}")
+    print(f"  Reply to: {parent if parent else '(original tweet)'}")
     return result
 
 
@@ -65,11 +65,11 @@ def top_authors(conn, n):
     """Return top n users by number of original tweets."""
     cursor = conn.cursor()
     cursor.execute(
-        """SELECT username, COUNT(*) as original_tweets
+        """SELECT username, COUNT(*) as tweet_count
            FROM tweets
            WHERE reply_to IS NULL
            GROUP BY username
-           ORDER BY original_tweets DESC
+           ORDER BY tweet_count DESC
            LIMIT ?""",
         (n,)
     )
@@ -87,7 +87,7 @@ def create_search_index(conn):
     print("EXPLAIN before index:")
     plan_before = conn.execute(
         """EXPLAIN QUERY PLAN
-           SELECT t.tweet_id FROM tweets t
+           SELECT t.tweet_id, t.username, t.created_at, t.text FROM tweets t
            JOIN contain c ON t.tweet_id = c.tweet_id
            JOIN hashtags h ON c.hashtag_id = h.hashtag_id
            WHERE h.tag = 'python'
@@ -98,17 +98,26 @@ def create_search_index(conn):
     for row in plan_before:
         print(f"  {row}")
 
-    # Composite index: hashtag_id narrows the join, then the PK on tweets
-    # lets SQLite filter by created_at via the tweet_id lookup
+    # Composite index on contain(hashtag_id, tweet_id).
+    # Column 1, hashtag_id: search() looks a hashtag up by equality (tag -> hashtag_id),
+    #   so it goes first: SQLite jumps straight to the rows of that one hashtag.
+    # Column 2, tweet_id: the join key to tweets. With it in the index, SQLite gets
+    #   the tweet IDs from the index alone (COVERING INDEX), without reading contain.
+    # The primary key (tweet_id, hashtag_id) has the wrong order for this: it starts
+    #   with tweet_id, so it cannot find "all tweets of one hashtag".
+    # Before: SCAN t                                     -> reads all 2,000 tweets
+    # After:  SEARCH c USING COVERING INDEX idx_contain_hashtag_tweet (hashtag_id=?)
+    #         SEARCH t USING INDEX sqlite_autoindex_tweets_1 (tweet_id=?)
+    #                                                    -> reads only that hashtag's tweets
     conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_contain_hashtag_date "
-        "ON contain(hashtag_id)"
+        "CREATE INDEX IF NOT EXISTS idx_contain_hashtag_tweet "
+        "ON contain(hashtag_id, tweet_id)"
     )
 
     print("\nEXPLAIN after index:")
     plan_after = conn.execute(
         """EXPLAIN QUERY PLAN
-           SELECT t.tweet_id FROM tweets t
+           SELECT t.tweet_id, t.username, t.created_at, t.text FROM tweets t
            JOIN contain c ON t.tweet_id = c.tweet_id
            JOIN hashtags h ON c.hashtag_id = h.hashtag_id
            WHERE h.tag = 'python'
