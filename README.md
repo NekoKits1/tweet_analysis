@@ -231,6 +231,7 @@ print(conversation_stats(conn) == EXPECTED_STATS)   # must print True
 | `tests/test_search.py` | 3.2 search with 0, 50, more than 50 matches | Audrey |
 | `tests/test_move_reply.py` | 5.4 commit, rollback, repeated move | Nancy |
 | `tests/hand_labels.csv` | 7.1 20 replies labelled by hand | Nancy |
+| `tests/test_pipeline.py` | whole chain on the real CSV (sections 1, 2, 3, 6), run with `python -m tests.test_pipeline` | Nancy |
 
 ### Real data
 
